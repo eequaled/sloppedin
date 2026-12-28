@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-_LINE_COMMENT_RE = re.compile(r"(?<!\\)%[^\n]*")
+_LINE_COMMENT_RE = re.compile(r"(?P<prefix>(?:^|[^\\])(?:\\\\)*)%[^\n]*")
 # Environments whose contents are non-prose (math, code, figures, tables)
 _SKIP_ENV_RE = re.compile(
     r"\\begin\{(equation\*?|align\*?|gather\*?|multline\*?|verbatim|lstlisting|minted|tikzpicture|tabular\*?|array)\}"
@@ -14,7 +14,7 @@ _SKIP_ENV_RE = re.compile(
 )
 _DISPLAY_MATH_BRACKET_RE = re.compile(r"\\\[.*?\\\]", re.DOTALL)
 _DISPLAY_MATH_DOLLAR_RE = re.compile(r"\$\$.*?\$\$", re.DOTALL)
-_INLINE_MATH_RE = re.compile(r"(?<!\\)\$[^$\n]+\$")
+_INLINE_MATH_RE = re.compile(r"(?P<prefix>(?:^|[^\\])(?:\\\\)*)\$[^$\n]+\$")
 _BEGIN_END_RE = re.compile(r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?")
 # Commands that carry no readable prose
 _DROP_CMD_RE = re.compile(
@@ -34,7 +34,7 @@ def _preserve_newlines(match: re.Match[str]) -> str:
 
 def extract(text: str) -> str:
     """Strip LaTeX preamble, comments, commands, and math while preserving line numbers."""
-    cleaned = _LINE_COMMENT_RE.sub("", text)
+    cleaned = _LINE_COMMENT_RE.sub(r"\g<prefix>", text)
 
     # If \begin{document} exists, blank out the preamble while preserving line numbers
     doc_start = re.search(r"\\begin\{document\}", cleaned)
@@ -48,7 +48,7 @@ def extract(text: str) -> str:
     cleaned = _SKIP_ENV_RE.sub(_preserve_newlines, cleaned)
     cleaned = _DISPLAY_MATH_BRACKET_RE.sub(_preserve_newlines, cleaned)
     cleaned = _DISPLAY_MATH_DOLLAR_RE.sub(_preserve_newlines, cleaned)
-    cleaned = _INLINE_MATH_RE.sub("", cleaned)
+    cleaned = _INLINE_MATH_RE.sub(r"\g<prefix>", cleaned)
     cleaned = _DROP_CMD_RE.sub("", cleaned)
     cleaned = _BEGIN_END_RE.sub("", cleaned)
     cleaned = _ITEM_RE.sub("", cleaned)

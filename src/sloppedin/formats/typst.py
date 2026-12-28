@@ -37,7 +37,7 @@ def _strip_multiline_directives(text: str) -> str:
     out: list[str] = []
     i = 0
     n = len(text)
-    directive_start = re.compile(r"#(?:set|show|import|let|include|figure|table|grid|box|block|align|place)\b")
+    directive_start = re.compile(r"#(?:set|show|import|let|include)\b")
 
     while i < n:
         # Check if a directive starts at the beginning of a line (ignoring leading spaces)

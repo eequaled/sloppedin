@@ -97,3 +97,43 @@ def test_latex_extractor_strips_preamble_and_preserves_lines():
     assert "Background" in cleaned
     paras = _split_paragraphs_with_lines(cleaned)
     assert paras[-1] == ("Closing paragraph on line fourteen.", 14, 14)
+
+
+def test_markdown_extractor_preserves_identifier_underscores():
+    cleaned = extract_prose(
+        "Call __init__ and keep my_long_variable_name with _italic_ text.",
+        get_format("markdown"),
+    )
+    assert "__init__" in cleaned
+    assert "my_long_variable_name" in cleaned
+    assert "italic" in cleaned
+    assert "_italic_" not in cleaned
+    assert extract_prose("foo**bar**", get_format("markdown")) == "foobar"
+    assert extract_prose("__important__", get_format("markdown")) == "important"
+    assert extract_prose("__custom_name__", get_format("markdown")) == "__custom_name__"
+
+
+def test_typst_extractor_keeps_content_blocks_after_directives():
+    typ = (
+        "#align(center)[Aligned prose stays.]\n"
+        "#figure(title: \"Demo\")[Figure caption stays.]\n"
+    )
+    cleaned = extract_prose(typ, get_format("typst"))
+    assert "Aligned prose stays." in cleaned
+    assert "Figure caption stays." in cleaned
+    assert "#align" not in cleaned
+    assert "#figure" not in cleaned
+
+
+def test_latex_extractor_honours_backslash_parity():
+    tex = (
+        "\\\\% remove this comment\n"
+        "\\\\$MATH$\n"
+        "\\% keep this escaped percent\n"
+        "\\$keep this math$\n"
+    )
+    cleaned = extract_prose(tex, get_format("latex"))
+    assert "remove this comment" not in cleaned
+    assert "MATH" not in cleaned
+    assert "% keep this escaped percent" in cleaned
+    assert "\\$keep this math$" in cleaned
