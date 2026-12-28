@@ -75,15 +75,17 @@ def _split_oversized_text(
                 joined = " ".join(current_sents)
                 joined_len = len(tokenizer.encode(joined, add_special_tokens=True).ids)
                 chunks.append((joined, joined_len, start_line, end_line))
-                current_sents = [sent]
+                current_sents = []
+
+            enc = tokenizer.encode(sent, add_special_tokens=False)
+            if len(enc.ids) <= budget:
+                current_sents.append(sent)
             else:
-                enc = tokenizer.encode(sent, add_special_tokens=False)
                 for offset in range(0, len(enc.ids), budget):
                     sub_ids = enc.ids[offset : offset + budget]
                     sub_text = tokenizer.decode(sub_ids).strip()
                     if sub_text:
                         chunks.append((sub_text, len(sub_ids) + 2, start_line, end_line))
-                current_sents = []
 
     if current_sents:
         joined = " ".join(current_sents)

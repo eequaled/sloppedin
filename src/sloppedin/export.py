@@ -59,6 +59,12 @@ def _sigmoid(x: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-x))
 
 
+def _prune_export_cache(out_dir: Path) -> None:
+    """Remove only known tokenizer sidecars, leaving other cache files untouched."""
+    for name in ("tokenizer_config.json", "special_tokens_map.json"):
+        (out_dir / name).unlink(missing_ok=True)
+
+
 def export_model(
     cache_dir: Path | None = None,
     variants: tuple[str, ...] = ("fp16", "int8"),
@@ -126,17 +132,7 @@ def export_model(
         raise RuntimeError(
             f"Expected fast tokenizer at {tokenizer_path}, but it was not generated."
         )
-    keep_names = {
-        "tokenizer.json",
-        "model_int8.onnx",
-        "model_fp16.onnx",
-        "model_fp32.onnx",
-        "model_fp32.onnx.data",
-        "model_fp16.onnx.data",
-    }
-    for extra in out_dir.iterdir():
-        if extra.is_file() and extra.name not in keep_names:
-            extra.unlink()
+    _prune_export_cache(out_dir)
 
     # Verify standalone Rust tokenizer parity with HF AutoTokenizer.
     fast_tok = Tokenizer.from_file(str(tokenizer_path))
