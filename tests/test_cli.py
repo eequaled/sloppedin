@@ -277,6 +277,22 @@ def test_check_watch_validation(backend, capsys):
     assert code == 2
 
 
+def test_check_watch_file_option_uses_existing_path(backend, tmp_path, monkeypatch):
+    path = tmp_path / "watched.txt"
+    path.write_text("Watched prose.", encoding="utf-8")
+    watched = []
+    monkeypatch.setattr(
+        cli,
+        "_run_watch",
+        lambda args, backend_obj, target: watched.append(target) or 0,
+    )
+
+    code = cli.main(["check", "--watch", "--file", str(path)])
+
+    assert code == 0
+    assert watched == [path]
+
+
 def test_check_url_missing_ardia_fallback(backend, capsys, monkeypatch):
     monkeypatch.setattr(ardia_module.shutil, "which", lambda _name: None)
     code = cli.main(["check", "https://www.linkedin.com/posts/example", "--json"])

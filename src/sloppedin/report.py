@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -101,7 +102,7 @@ def render_report(
         style="dim",
     )
 
-    console.print(Panel(header, title=f"[bold]{source}[/bold]", expand=False))
+    console.print(Panel(header, title=f"[bold]{escape(source)}[/bold]", expand=False))
 
     if not show_paragraphs or not report.chunks:
         return
@@ -133,7 +134,7 @@ def render_report(
             line_range,
             Text(f"{cs.probability * 100:5.1f}%", style=p_style),
             Text(bar(cs.probability, width=10), style=p_style),
-            preview,
+            Text(preview),
         )
 
     console.print(table)

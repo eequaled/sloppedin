@@ -279,7 +279,8 @@ def _emit_check(args: argparse.Namespace, results: list[tuple[object, dict]]) ->
 
 def _watch_path(args: argparse.Namespace) -> Path | None:
     if args.file:
-        return None
+        path = Path(args.file[0]).expanduser()
+        return path if path.is_file() else None
     if args.inputs and not args.text:
         candidate = args.inputs[0]
         if not candidate.lower().startswith(("http://", "https://")):
@@ -515,7 +516,7 @@ def _render_loop_summary(console_obj: Console, result, source: str) -> None:
             Text("kept" if accepted else "rolled back", style="green" if accepted else "yellow"),
             f"{item.get('probability_before', 0) * 100:5.1f}%",
             after_str,
-            f"{item.get('reason', '')}: {item.get('detail', '')}",
+            Text(f"{item.get('reason', '')}: {item.get('detail', '')}"),
         )
     console_obj.print(table)
 
