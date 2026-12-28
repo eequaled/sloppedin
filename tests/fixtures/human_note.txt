@@ -1,0 +1,1 @@
+I fixed the login bug on Tuesday. The cause was a stale token in the session store, so I cleared it on logout and added a regression test. Deploy is waiting on one review.
