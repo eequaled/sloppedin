@@ -209,8 +209,9 @@ The guard compares a candidate rewrite against the original text. Any
   matching only).
 - **Code and technical terms**: backticked spans, CLI flags, paths, versions,
   snake/camel/dotted identifiers, and acronyms (e.g. `USTHB`, `API`).
-- **Proper nouns**: capitalized names mid-sentence, including elided forms like
-  `d'Informatique`; new names are also flagged.
+- **Proper nouns**: capitalized names, including sentence-start names when they
+  are not common sentence openers, and elided forms like `d'Informatique`; new
+  names are also flagged.
 - **Key terms**: content-term retention must stay at least 0.70 of the
   original's terms (word or simple stem match); below 0.85 also warns.
 - **Negation**: negation count must match, so polarity cannot silently flip.

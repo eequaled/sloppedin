@@ -39,7 +39,7 @@ when rewriting is needed, semantic required but unavailable).
 | `hashtag` / `hashtag_added` | Dropped hashtags are a **warning**; new hashtags are a warning. |
 | `quote` | Every direct quote in double or curly quotes appears verbatim (quote-style normalization is allowed). |
 | `code_identifier` | Backticked code, CLI flags (`--flag`), paths, dotted/snake/camel identifiers, versions, and acronyms (e.g. `API`, `USTHB`) are preserved. |
-| `proper_noun` / `proper_noun_added` | Capitalized names mid-sentence (heuristics; includes elided forms like `d'Informatique`) are preserved and not invented. |
+| `proper_noun` / `proper_noun_added` | Capitalized names (heuristics; includes sentence-start names except common openers and elided forms like `d'Informatique`) are preserved and not invented. |
 | `key_terms` | At least 70% of original content terms survive (by exact word or simple stem). Below 85% also emits a warning. |
 | `negation` | Negation count is unchanged; polarity cannot silently flip. |
 | `certainty_shift` | A hedge or strength marker group present in the original (`possibility`, `probability`, `absolute`) is not dropped. New markers are **warnings** (`certainty_added`). |

@@ -284,10 +284,11 @@ Critical checks:
 6. **code_identifiers** — backticked inline code, CLI flags (`--flag`), paths,
    dotted/snake/camel identifiers, acronyms (2+ uppercase letters), version-like
    tokens preserved.
-7. **proper_nouns** — capitalized multiword/name tokens not at sentence starts
-   and not common sentence-initial words must be preserved (case-sensitive match
-   allows `IBM`, `ESI`, `USTHB`, `Ecole nationale...`). Single-name detection is
-   heuristic; new capitalized names are flagged when they look like names.
+7. **proper_nouns** — capitalized multiword/name tokens, including sentence-start
+   names unless they are common sentence-initial words, must be preserved
+   (case-sensitive match allows `IBM`, `ESI`, `USTHB`, `Ecole nationale...`).
+   Single-name detection is heuristic; new capitalized names are flagged when
+   they look like names.
 8. **key_terms** — domain content words (non-stopword lemmas beyond most common
    words, e.g., technical nouns) are checked for retention; allowing a small
    paraphrase loss budget controlled by `min_key_term_retention` (default 0.70)
