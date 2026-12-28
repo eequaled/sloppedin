@@ -13,7 +13,7 @@ rewrite is rolled back.
 
 > **A detector score is a statistical signal, not proof of authorship.** In our
 > own measurements below, two human-written LinkedIn posts scored 0.9846 and
-> 0.9191 (flagged as AI), while a deliberate slop paragraph scored 1.0000.
+> 0.9191 (flagged as AI), zerogpt had the same problem, while a deliberate slop paragraph scored 1.0000.
 > Report scores as signals; never accuse a writer based on a score alone.
 
 ## What is in the box
