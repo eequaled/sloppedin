@@ -173,6 +173,7 @@ _UNIT_PATTERN = "|".join(
 )
 _NUMBER_TOKEN_RE = re.compile(
     r"(?<![\w])"
+    r"(?P<sign>[-+])?"
     r"(?P<cur>[$€£¥])?\s?"
     r"(?P<num>"
     r"\d{4}[-/]\d{1,2}[-/]\d{1,2}"
@@ -191,12 +192,13 @@ def extract_numbers(text: str) -> Counter:
     text = _norm_quotes(text)
     out: Counter = Counter()
     for m in _NUMBER_TOKEN_RE.finditer(text):
+        sign = m.group("sign") or ""
         currency = m.group("cur") or ""
         num = re.sub(r"\s+", "", m.group("num")).lower()
         suffix = (m.group("suffix") or "").lower()
         unit = (m.group("unit") or "").lower()
         unit = _UNIT_ALIASES.get(unit, unit)
-        out[f"{currency}{num}{suffix}{unit}"] += 1
+        out[f"{sign}{currency}{num}{suffix}{unit}"] += 1
     return out
 
 
@@ -482,42 +484,18 @@ _COMMON_SENTENCE_WORDS = {
 }
 # Note: domain/academic nouns (Artificial, Intelligence, Science, University,
 # State, Engineer, ...) are intentionally NOT in the stoplist: when capitalized
-# mid-sentence they are treated as proper-name tokens and protected.
+# they are treated as proper-name tokens and protected, even at sentence starts.
 
 _PROPER_STOP = _COMMON_SENTENCE_WORDS | _MONTH_WORDS | _WEEKDAY_WORDS | {
     "alhamdulillah",  # common sentence opener; key-term check still covers it
 }
 
 
-def _is_sentence_start(text: str, start: int) -> bool:
-    prefix = text[:start]
-    # Line start, optionally after markdown bullet / numbered-list marker / heading marker.
-    line_prefix = prefix.rsplit("\n", 1)[-1].strip()
-    line_prefix_wo_markers = re.sub(r"^(?:[-*+•]|\d+[.)]|#{1,6})\s*$", "", line_prefix)
-    if not line_prefix_wo_markers:
-        if not line_prefix:
-            return True
-        if re.fullmatch(r"(?:[-*+•]|\d+[.)]|#{1,6})", line_prefix):
-            return True
-    stripped = prefix.rstrip()
-    if not stripped:
-        return True
-    last = stripped[-1]
-    if last in ".!?:\n":
-        return True
-    # Closing quote directly after sentence punctuation: ." / ?"
-    if last in {'"', "'", "”", "’"}:
-        before = stripped[:-1].rstrip()
-        if before and before[-1] in ".!?":
-            return True
-    return False
-
-
 _TOKEN_RE = re.compile(r"[^\W\d_][\w'’.-]*", re.UNICODE)
 
 
 def extract_proper_nouns(text: str) -> Counter:
-    """Heuristic named-entity tokens: capitalized words mid-sentence."""
+    """Heuristic named-entity tokens: capitalized words except common sentence openers."""
     # Mask spans already handled by stricter checks.
     masked = list(text)
     spans: list[tuple[int, int]] = []
@@ -535,14 +513,12 @@ def extract_proper_nouns(text: str) -> Counter:
         tok = m.group(0).strip("'’.-")
         if len(tok) < 2:
             continue
-        start_pos = m.start()
         if not tok[0].isupper():
             # Catch names with an elided article/prefix such as d'Informatique.
             prefix_match = re.fullmatch(r"[dDlLoO]['’]([A-ZÀ-Þ].*)", tok)
             if not prefix_match:
                 continue
             tok = prefix_match.group(1)
-            start_pos = m.start() + len(m.group(0)) - len(tok)
         if tok.startswith("#") or tok.startswith("@"):
             continue
         # Skip acronyms / camelCase / tech tokens (handled separately).
@@ -554,8 +530,6 @@ def extract_proper_nouns(text: str) -> Counter:
             continue
         base = re.sub(r"['’]s$", "", tok).lower()
         if base in _PROPER_STOP:
-            continue
-        if _is_sentence_start(cleaned, start_pos):
             continue
         out[tok] += 1
     return out
@@ -761,6 +735,20 @@ def guard_text(
             Finding("non_empty", "critical", "Candidate rewrite is empty or whitespace only.")
         )
         return GuardReport(passed=False, findings=findings, metrics={"word_count_original": _word_count(original), "word_count_candidate": 0, "length_ratio": 0.0})
+
+    if not original or not original.strip():
+        findings.append(
+            Finding("non_empty", "critical", "Original text is empty or whitespace only.")
+        )
+        return GuardReport(
+            passed=False,
+            findings=findings,
+            metrics={
+                "word_count_original": 0,
+                "word_count_candidate": _word_count(candidate),
+                "length_ratio": 0.0,
+            },
+        )
 
     # Length ratio
     orig_words = _word_count(original)

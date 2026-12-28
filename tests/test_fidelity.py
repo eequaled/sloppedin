@@ -249,3 +249,27 @@ def test_guard_config_thresholds_are_honoured():
     report = guard_text(original, candidate, semantic_mode="off", config=cfg)
     assert report.passed
     assert report.metrics["key_term_retention"] == 1.0
+
+
+def test_signed_numbers_keep_their_sign():
+    assert dict(extract_numbers("-5")) == {"-5": 1}
+    assert dict(extract_numbers("-$5")) == {"-$5": 1}
+    report = guard_text(
+        "The temperature was -5 degrees.",
+        "The temperature was 5 degrees.",
+        semantic_mode="off",
+    )
+    assert "number" in critical_codes(report)
+
+
+def test_sentence_start_proper_nouns_are_protected():
+    assert "Stanford" in extract_proper_nouns("Stanford is great.")
+    assert "Stanford" in extract_proper_nouns("We visited\nStanford University.")
+    report = guard_text("Stanford is great.", "It is great.", semantic_mode="off")
+    assert "proper_noun" in critical_codes(report)
+
+
+def test_blank_original_rejects_nonempty_candidate():
+    report = guard_text("", "Hello", semantic_mode="off")
+    assert not report.passed
+    assert "non_empty" in critical_codes(report)
